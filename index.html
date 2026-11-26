@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spatial AI | Rotor Vibration Lab</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d30;--line:#263650;--muted:#9aabc2;--text:#edf4ff;--cyan:#55d6e8;--lime:#a8e66b;--orange:#ffb454}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0%,#172b45 0,#0b1220 55%);color:var(--text);font:15px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif}
+header{padding:28px max(22px,calc((100vw - 1180px)/2)) 18px;border-bottom:1px solid var(--line)}
+.kicker{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+h1{font-size:clamp(27px,4vw,42px);line-height:1.1;margin:8px 0}header p{color:var(--muted);margin:8px 0 0;max-width:760px}
+main{max-width:1180px;margin:22px auto;padding:0 18px 40px}.grid{display:grid;grid-template-columns:330px 1fr;gap:16px}
+.panel{background:linear-gradient(145deg,#142239,#101a2b);border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 12px 30px #0002}
+h2{font-size:16px;margin:0 0 14px}.control{margin:17px 0}.control label{display:flex;justify-content:space-between;color:#c8d5e7;font-size:13px;margin-bottom:7px}.control output{color:var(--cyan);font-variant-numeric:tabular-nums;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--cyan)}.hint{font-size:11px;color:var(--muted)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}.metric{background:#0d1727;border:1px solid var(--line);border-radius:11px;padding:12px}.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{display:block;font-size:21px;margin-top:3px;font-variant-numeric:tabular-nums}
+.visual{min-height:300px;position:relative;overflow:hidden}.visual canvas{width:100%;height:290px;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:4px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.lower{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.sensor-list{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.sensor{padding:10px;border:1px solid var(--line);border-radius:9px;background:#0d1727}.sensor b{display:block;font-size:12px}.sensor span{color:var(--cyan);font-size:17px;font-weight:700}.sensor small{display:block;color:var(--muted);font-size:10px}
+canvas.chart{width:100%;height:170px;display:block}.equation{font-family:ui-monospace,monospace;background:#0b1524;padding:12px;border-radius:9px;color:#c6e7f4;font-size:13px;overflow:auto}
+.note{color:var(--muted);font-size:11px;margin-top:12px}.tag{display:inline-block;padding:4px 8px;border-radius:20px;background:#163344;color:var(--cyan);font-size:10px;font-weight:700}
+footer{max-width:1180px;margin:auto;padding:0 18px 30px;color:var(--muted);font-size:11px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.lower{grid-template-columns:1fr}.sensor-list{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="kicker">Research concept demonstrator · v1.0</div><h1>Spatial AI <span style="color:var(--cyan)">Vibration Lab</span></h1><p>An interactive virtual rotor rig. Change operating conditions and observe how vibration response varies along the rotor and across virtual sensor locations.</p></header>
+<main>
+<div class="grid">
+<section class="panel"><h2>Operating conditions</h2>
+<div class="control"><label for="rpm">Rotor speed <output id="rpmV">1800 rpm</output></label><input id="rpm" type="range" min="300" max="6000" step="50" value="1800"></div>
+<div class="control"><label for="unb">Unbalance (m × e) <output id="unbV">20 g·mm</output></label><input id="unb" type="range" min="2" max="100" step="1" value="20"></div>
+<div class="control"><label for="stiff">Lateral stiffness <output id="stiffV">100 kN/m</output></label><input id="stiff" type="range" min="20" max="300" step="5" value="100"></div>
+<div class="control"><label for="damp">Damping ratio <output id="dampV">3.0%</output></label><input id="damp" type="range" min="0.5" max="12" step=".5" value="3"></div>
+<div class="control"><label for="mass">Equivalent modal mass <output id="massV">2.0 kg</output></label><input id="mass" type="range" min=".5" max="8" step=".1" value="2"></div>
+<p class="hint">Illustrative single-mode rotor model. Parameters are intentionally adjustable for a supervisor demonstration.</p><div class="equation">mẍ + cẋ + kx = F₀ cos(Ωt)<br>F₀ = (mᵤe) Ω²<br>X = F₀ / √[(k − mΩ²)² + (cΩ)²]</div>
+</section>
+<div>
+<div class="metrics">
+<div class="metric"><small>Running frequency</small><strong id="freq">30.0 Hz</strong></div>
+<div class="metric"><small>1× excitation</small><strong id="omega">188.5 rad/s</strong></div>
+<div class="metric"><small>Unbalance force</small><strong id="force">0.71 N</strong></div>
+<div class="metric"><small>Peak response</small><strong id="amp">— μm</strong></div>
+</div>
+<section class="panel visual"><h2>Spatial rotor response <span class="tag">LIVE MODEL</span></h2><canvas id="rotor" width="900" height="300"></canvas><div class="legend"><span><i class="dot" style="background:#55d6e8"></i>Rotor centreline</span><span><i class="dot" style="background:#ffb454"></i>Deflected shape (exaggerated)</span><span><i class="dot" style="background:#a8e66b"></i>Virtual sensors</span></div></section>
+</div>
+</div>
+<div class="lower">
+<section class="panel"><h2>Virtual sensor array · axial distribution</h2><div class="sensor-list" id="sensors"></div><p class="note">Sensor outputs are estimated from a first bending-mode spatial shape, not measured data.</p></section>
+<section class="panel"><h2>Speed response · 1× amplitude</h2><canvas class="chart" id="chart" width="700" height="190"></canvas><p class="note">The vertical marker indicates the selected speed. A peak near the natural frequency indicates the simplified resonance region.</p></section>
+</div>
+<section class="panel" style="margin-top:16px"><h2>Spatial AI research pathway</h2><p style="color:var(--muted);margin:0">This prototype illustrates the data layer for a future system: operating state → spatial sensor map → condition features → anomaly / degradation model → maintenance decision. A research-grade implementation would replace the analytical response with experimental or validated FE data, synchronize sensors with rotor phase, and train/validate AI models on labelled operating and fault conditions.</p></section>
+</main>
+<footer>Concept simulation only · Not a validated digital twin, diagnostic instrument, or safety-monitoring system. © Spatial AI Vibration Research Demonstrator</footer>
+<script>
+const $=id=>document.getElementById(id), sliders=['rpm','unb','stiff','damp','mass'];
+let state={rpm:1800,unb:20,stiff:100,damp:3,mass:2};
+const fmt=(n,d=1)=>Number(n).toFixed(d);
+function calc(rpm=state.rpm){const Om=rpm*2*Math.PI/60,m=state.mass,k=state.stiff*1000,z=state.damp/100,c=2*z*Math.sqrt(k*m),F=state.unb*1e-6*Om*Om;const X=F/Math.sqrt((k-m*Om*Om)**2+(c*Om)**2);return {Om,F,X,wn:Math.sqrt(k/m),c};}
+function update(){state.rpm=+$('rpm').value;state.unb=+$('unb').value;state.stiff=+$('stiff').value;state.damp=+$('damp').value;state.mass=+$('mass').value;
+$('rpmV').textContent=state.rpm+' rpm';$('unbV').textContent=state.unb+' g·mm';$('stiffV').textContent=state.stiff+' kN/m';$('dampV').textContent=fmt(state.damp,1)+'%';$('massV').textContent=fmt(state.mass,1)+' kg';
+const q=calc();$('freq').textContent=fmt(state.rpm/60)+' Hz';$('omega').textContent=fmt(q.Om)+' rad/s';$('force').textContent=fmt(q.F,3)+' N';$('amp').textContent=fmt(q.X*1e6,1)+' μm';
+const positions=[.12,.25,.5,.75,.88],labels=['S1 · Drive end','S2 · Bearing 1','S3 · Midspan','S4 · Bearing 2','S5 · Non-drive'];$('sensors').innerHTML=positions.map((z,i)=>{const shape=Math.sin(Math.PI*z),v=q.X*shape*1e6;return '<div class="sensor"><b>'+labels[i]+'</b><span>'+fmt(v,1)+' μm</span><small>Axial x/L = '+z.toFixed(2)+'</small></div>'}).join('');
+drawRotor(q);drawChart(q);}
+sliders.forEach(id=>$(id).addEventListener('input',update));
+function drawRotor(q){const c=$('rotor'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0c1727';ctx.fillRect(0,0,w,h);const x0=100,x1=800,y=145,scale=Math.min(65,Math.max(8,q.X*1e6*.9));ctx.strokeStyle='#415873';ctx.lineWidth=2;ctx.setLineDash([5,7]);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.setLineDash([]);
+for(let i=0;i<5;i++){let x=x0+(x1-x0)*i/4,shape=Math.sin(Math.PI*(.08+.84*i/4)),dy=Math.sin(performance.now()/450+Math.PI*i/4)*scale*shape;ctx.strokeStyle='#a8e66b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y+dy,7,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#a8e66b';ctx.fill();ctx.fillStyle='#a9bad0';ctx.font='13px sans-serif';ctx.fillText('S'+(i+1),x-9,205);}
+ctx.strokeStyle='#55d6e8';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();
+ctx.strokeStyle='#ffb454';ctx.lineWidth=4;ctx.beginPath();for(let i=0;i<=100;i++){let z=i/100,x=x0+(x1-x0)*z,dy=Math.sin(Math.PI*z)*scale*Math.sin(performance.now()/450);if(i===0)ctx.moveTo(x,y+dy);else ctx.lineTo(x,y+dy)}ctx.stroke();
+for(let x of [210,690]){ctx.fillStyle='#314761';ctx.fillRect(x-17,85,34,120);ctx.fillStyle='#8198b3';ctx.fillRect(x-24,128,48,34);}
+ctx.fillStyle='#dbe8f7';ctx.font='14px sans-serif';ctx.fillText('Rotor shaft · schematic axial view',100,38);ctx.fillStyle='#9aabc2';ctx.font='12px sans-serif';ctx.fillText('Deflection is visually amplified for clarity',100,60);
+}
+function drawChart(q){const c=$('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0c1727';ctx.fillRect(0,0,w,h);const left=48,right=w-16,top=14,bottom=h-30,maxrpm=6000,pts=[];for(let rpm=300;rpm<=6000;rpm+=30)pts.push({rpm,a:calc(rpm).X*1e6});const max=Math.max(...pts.map(p=>p.a),1)*1.1;ctx.strokeStyle='#293c55';ctx.lineWidth=1;for(let i=0;i<=4;i++){let yy=top+(bottom-top)*i/4;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.fillStyle='#9aabc2';ctx.font='10px sans-serif';ctx.fillText(fmt(max*(1-i/4),0),5,yy+3)}ctx.strokeStyle='#55d6e8';ctx.lineWidth=2.5;ctx.beginPath();pts.forEach((p,i)=>{let x=left+(right-left)*p.rpm/maxrpm,y=bottom-(bottom-top)*p.a/max;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();let sx=left+(right-left)*state.rpm/maxrpm;ctx.strokeStyle='#ffb454';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(sx,top);ctx.lineTo(sx,bottom);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ffb454';ctx.beginPath();ctx.arc(sx,bottom-(bottom-top)*q.X*1e6/max,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#9aabc2';ctx.font='11px sans-serif';ctx.fillText('0 rpm',left,bottom+18);ctx.fillText('6000 rpm',right-48,bottom+18);}
+function animate(){const q=calc();drawRotor(q);requestAnimationFrame(animate)}
+update();requestAnimationFrame(animate);
+</script>
+</body></html>
